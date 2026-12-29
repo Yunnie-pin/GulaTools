@@ -18,7 +18,7 @@ import { messages } from "./messages"
 
 export default function WifiQrTool() {
   const t = useMessages(messages)
-  const [ssid, setSsid] = usePersistentState("ssid", "")
+  const [ssid, setSsid] = useState("")
   const [security, setSecurity] = usePersistentState<WifiSecurity>("security", "WPA", oneOf(WIFI_SECURITY))
   const [hidden, setHidden] = usePersistentState("hidden", false)
   const [password, setPassword] = useState("")

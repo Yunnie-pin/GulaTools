@@ -13,7 +13,7 @@ export const totp: Tool = {
   },
   category: "crypto",
   keywords: ["totp", "2fa", "otp", "mfa", "authenticator", "google authenticator", "otpauth", "one-time password"],
-  sensitive: true,
+  sensitive: { options: [] },
   icon: Timer,
   Component: lazy(() => import("./Tool")),
 }

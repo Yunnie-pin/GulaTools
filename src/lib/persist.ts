@@ -1,12 +1,60 @@
-import { createContext, type Dispatch, type SetStateAction, useContext, useEffect, useState } from "react"
+import {
+  createContext,
+  type Dispatch,
+  type SetStateAction,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react"
 import { isRecord } from "./guards"
+import type { Tool } from "./tool"
 
 // I have nothing but my burger and I want nothing more
 const PREFIX = "gulatools:tool:"
 
-const ToolStateContext = createContext<string | null>(null)
+type StoredTool = Pick<Tool, "id" | "sensitive">
+
+const ToolStateContext = createContext<StoredTool | null>(null)
 
 export const ToolStateProvider = ToolStateContext.Provider
+
+const toolPrefix = (tool: StoredTool) => `${PREFIX}${tool.id}:`
+
+const isStorable = ({ sensitive }: StoredTool, name: string) =>
+  !sensitive || sensitive.options.some((option) => option === name || option.startsWith(`${name}.`))
+
+/** The part of a value that may leave memory, or undefined when none of it may. */
+function storable(tool: StoredTool, path: string, value: unknown): unknown {
+  if (!tool.sensitive) return value
+  if (!isRecord(value)) return tool.sensitive.options.includes(path) ? value : undefined
+  const entries = Object.entries(value)
+    .map(([key, item]) => [key, storable(tool, `${path}.${key}`, item)] as const)
+    .filter(([, item]) => item !== undefined)
+  return entries.length ? Object.fromEntries(entries) : undefined
+}
+
+function save(tool: StoredTool, name: string, value: unknown) {
+  const allowed = storable(tool, name, value)
+  if (allowed !== undefined) localStorage.setItem(`${toolPrefix(tool)}${name}`, JSON.stringify(allowed))
+}
+
+function parseStored(raw: string | null): unknown {
+  try {
+    return JSON.parse(raw ?? "null")
+  } catch {
+    return undefined
+  }
+}
+
+function storedNames(prefix: string): string[] {
+  const names: string[] = []
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i)
+    if (key?.startsWith(prefix)) names.push(key.slice(prefix.length))
+  }
+  return names
+}
 
 export const oneOf = (values: readonly unknown[]) => (value: unknown) => values.includes(value)
 
@@ -45,48 +93,81 @@ export function usePersistentState<T>(
   initial: T | (() => T),
   isValid?: (value: T) => boolean,
 ): [T, Dispatch<SetStateAction<T>>] {
-  const toolId = useContext(ToolStateContext)
-  const key = toolId && `${PREFIX}${toolId}:${name}`
+  const tool = useContext(ToolStateContext)
+  const key = tool && isStorable(tool, name) ? `${toolPrefix(tool)}${name}` : null
   const [value, setValue] = useState(() => {
     const start = initial instanceof Function ? initial() : initial
     return key ? load(key, start, isValid) : start
   })
 
   useEffect(() => {
-    if (!key) return
+    if (!tool || !key) return
     try {
-      localStorage.setItem(key, JSON.stringify(value))
+      save(tool, name, value)
     } catch {
       try {
         localStorage.removeItem(key)
       } catch {}
     }
-  }, [key, value])
+  }, [tool, name, key, value])
 
   return [value, setValue]
 }
 
-export const useToolId = () => useContext(ToolStateContext)
+export const useToolId = () => useContext(ToolStateContext)?.id ?? null
 
 export type ToolState = Record<string, unknown>
 
-export function readToolState(toolId: string): ToolState {
-  const prefix = `${PREFIX}${toolId}:`
+export function readToolState(tool: StoredTool): ToolState {
+  const prefix = toolPrefix(tool)
   const state: ToolState = {}
   try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i)
-      if (!key?.startsWith(prefix)) continue
-      state[key.slice(prefix.length)] = JSON.parse(localStorage.getItem(key) ?? "null")
+    for (const name of storedNames(prefix)) {
+      const value = storable(tool, name, parseStored(localStorage.getItem(prefix + name)))
+      if (value !== undefined) state[name] = value
     }
   } catch {}
   return state
 }
 
-export function writeToolState(toolId: string, state: ToolState) {
+export function writeToolState(tool: StoredTool, state: ToolState) {
   try {
-    for (const [name, value] of Object.entries(state)) {
-      localStorage.setItem(`${PREFIX}${toolId}:${name}`, JSON.stringify(value))
+    for (const [name, value] of Object.entries(state)) save(tool, name, value)
+  } catch {}
+}
+
+/** Older versions stored the input of some sensitive tools. */
+export function purgeSensitiveState(tools: readonly StoredTool[]) {
+  try {
+    for (const tool of tools) {
+      if (!tool.sensitive) continue
+      const prefix = toolPrefix(tool)
+      for (const name of storedNames(prefix)) {
+        const value = parseStored(localStorage.getItem(prefix + name))
+        localStorage.removeItem(prefix + name)
+        save(tool, name, value)
+      }
     }
   } catch {}
 }
+
+let clearCount = 0
+const clearListeners = new Set<() => void>()
+
+export function clearToolData() {
+  try {
+    for (const name of storedNames(PREFIX)) localStorage.removeItem(PREFIX + name)
+  } catch {}
+  clearCount++
+  for (const listener of clearListeners) listener()
+}
+
+/** Changes after every clear; use it as a key so an open tool drops the values it still holds in memory. */
+export const useClearCount = () =>
+  useSyncExternalStore(
+    (listener) => {
+      clearListeners.add(listener)
+      return () => clearListeners.delete(listener)
+    },
+    () => clearCount,
+  )

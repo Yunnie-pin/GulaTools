@@ -9,12 +9,15 @@ import { RouteError } from "./app/RouteError"
 import { ToolPage } from "./app/ToolPage"
 import { currentMessages, getLocale, routerBasename } from "./i18n/locale"
 import { ui } from "./i18n/ui"
+import { purgeSensitiveState } from "./lib/persist"
 import { consumeUpdated, markUpdated } from "./lib/pwa"
 import { ThemeProvider } from "./lib/theme"
 import { toast } from "./lib/toast"
 import { tools } from "./tools/registry"
 import "./styles/index.css"
 import { registerSW } from "virtual:pwa-register"
+
+purgeSensitiveState(tools)
 
 const router = createBrowserRouter(
   [

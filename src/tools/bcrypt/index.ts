@@ -13,7 +13,7 @@ export const bcrypt: Tool = {
   },
   category: "crypto",
   keywords: ["bcrypt", "password", "hash", "salt", "verify", "compare"],
-  sensitive: true,
+  sensitive: { options: ["cost"] },
   icon: Fingerprint,
   Component: lazy(() => import("./Tool")),
 }

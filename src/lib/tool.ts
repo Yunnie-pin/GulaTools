@@ -22,7 +22,8 @@ export type Tool = {
   description: Localized
   category: CategoryId
   keywords: string[]
-  sensitive?: boolean
+  /** Only the listed options (`name` or `name.field`) are ever stored or shared; all other input stays in memory. */
+  sensitive?: { options: readonly string[] }
   icon: LucideIcon
   Component: LazyExoticComponent<ComponentType>
 }

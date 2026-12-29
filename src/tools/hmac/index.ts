@@ -13,7 +13,7 @@ export const hmac: Tool = {
   },
   category: "crypto",
   keywords: ["hmac", "signature", "webhook", "sha256", "mac", "sign"],
-  sensitive: true,
+  sensitive: { options: ["algorithm"] },
   icon: ShieldCheck,
   Component: lazy(() => import("./Tool")),
 }

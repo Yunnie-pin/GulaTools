@@ -8,7 +8,7 @@ import { useLocale } from "@/i18n/locale"
 import { ui } from "@/i18n/ui"
 import { cx } from "@/lib/cx"
 import { usePageMeta } from "@/lib/meta"
-import { ToolStateProvider } from "@/lib/persist"
+import { ToolStateProvider, useClearCount } from "@/lib/persist"
 import { shortcutTarget } from "@/lib/shortcuts"
 import { CATEGORIES, type Tool } from "@/lib/tool"
 import { copyToolShareLink, useIncomingToolState } from "@/lib/tool-share"
@@ -26,7 +26,8 @@ export function ToolPage({ tool }: { tool: Tool }) {
   useEffect(() => recordVisit(tool.id), [tool.id])
   usePageMeta(tool.name, tool.description)
   const painted = useAfterFirstPaint()
-  const stateReady = useIncomingToolState(tool.id)
+  const stateReady = useIncomingToolState(tool)
+  const clearCount = useClearCount()
 
   return (
     <div className="flex flex-1 flex-col gap-4">
@@ -93,7 +94,7 @@ export function ToolPage({ tool }: { tool: Tool }) {
           </span>
         )}
       </GlassPanel>
-      <ToolStateProvider value={tool.id}>
+      <ToolStateProvider key={clearCount} value={tool}>
         <Suspense fallback={<ToolSkeleton />}>{painted && stateReady ? <tool.Component /> : <ToolSkeleton />}</Suspense>
       </ToolStateProvider>
       <Suspense>{painted && <ToolAbout tool={tool} />}</Suspense>

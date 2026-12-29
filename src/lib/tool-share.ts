@@ -10,7 +10,7 @@ import type { Tool } from "./tool"
 const hasIncomingState = () => Boolean(window.location.search || sharedStateFromHash(window.location.hash))
 
 /** Applies `?option=value` deep links and `#t=` share links before the tool mounts; returns false until done. */
-export function useIncomingToolState(toolId: string) {
+export function useIncomingToolState(tool: Tool) {
   const [ready, setReady] = useState(() => !hasIncomingState())
 
   useEffect(() => {
@@ -19,10 +19,10 @@ export function useIncomingToolState(toolId: string) {
     if (!search && !encoded) return
     let live = true
     const apply = async () => {
-      if (search) writeToolState(toolId, stateFromQuery(search))
+      if (search) writeToolState(tool, stateFromQuery(search))
       if (encoded) {
         try {
-          writeToolState(toolId, await decodeSharedState(encoded))
+          writeToolState(tool, await decodeSharedState(encoded))
           toast(currentMessages(ui).tool.stateLoaded)
         } catch (error) {
           toast(errorMessage(error), "error")
@@ -35,15 +35,14 @@ export function useIncomingToolState(toolId: string) {
     return () => {
       live = false
     }
-  }, [toolId])
+  }, [tool])
 
   return ready
 }
 
-/** Sensitive tools share their options but never their main input, which may hold tokens or keys. */
+/** Sensitive tools share only their options, never what the user entered, which may hold tokens or keys. */
 export async function copyToolShareLink(tool: Tool) {
-  const state = readToolState(tool.id)
-  if (tool.sensitive) delete state.input
+  const state = readToolState(tool)
   try {
     await navigator.clipboard.writeText(await buildStateShareUrl(state, window.location))
     toast(currentMessages(ui).transform.shareCopied)

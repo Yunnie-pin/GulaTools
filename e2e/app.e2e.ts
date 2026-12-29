@@ -100,6 +100,109 @@ test("sensitive tools remember options but never store secrets", async ({ page }
   await expect(page.getByLabel("Password")).toHaveValue("")
 })
 
+test("cURL and Wi-Fi inputs are never stored, not even from a link", async ({ page }) => {
+  const stored = () => page.evaluate(() => JSON.stringify({ ...localStorage }))
+
+  await page.goto("/curl")
+  await page.locator(".cm-content").first().fill("curl -u me:sangat-rahasia https://example.com")
+  await expect(editorOutput(page)).toContainText("Authorization")
+  await page.getByText("Go net/http", { exact: true }).click()
+  await expect(editorOutput(page)).toContainText("package main")
+  expect(await stored()).toContain("gulatools:tool:curl:target")
+  expect(await stored()).not.toContain("sangat-rahasia")
+
+  await page.goto("/curl?input=sangat-rahasia&target=python")
+  await expect(page.getByRole("radio", { name: "Python requests" })).toBeChecked()
+  expect(await stored()).not.toContain("sangat-rahasia")
+
+  await page.goto("/wifi-qr")
+  await page.getByLabel("Nama jaringan (SSID)").fill("jaringan-sangat-rahasia")
+  await page.getByLabel("Password", { exact: true }).fill("sangat-rahasia")
+  await expect(page.getByRole("img", { name: /jaringan-sangat-rahasia/ })).toBeVisible()
+  expect(await stored()).not.toContain("sangat-rahasia")
+})
+
+test("JWT signing keeps its settings but never stores the key or payload, even from a link", async ({ page }) => {
+  const stored = () => page.evaluate(() => JSON.stringify({ ...localStorage }))
+
+  await page.goto(`/jwt?signSettings=${encodeURIComponent('{"alg":"HS512","key":"sangat-rahasia"}')}`)
+  await expect(page.getByLabel("Token JWT")).toBeVisible()
+  expect(await stored()).toContain("HS512")
+  expect(await stored()).not.toContain("sangat-rahasia")
+
+  await page.getByText("Sign", { exact: true }).click()
+  await page.locator(".cm-content").first().fill('{"sub":"sangat-rahasia"}')
+  await page.getByLabel("Secret").fill("kunci-sangat-rahasia")
+  await expect(page.locator("main .break-all").last()).toContainText("eyJ")
+  await page.getByPlaceholder("exp: 1h").fill("2h")
+  await expect.poll(stored).toContain("2h")
+  expect(await stored()).not.toContain("sangat-rahasia")
+
+  await page.reload()
+  await expect(page.getByPlaceholder("exp: 1h")).toHaveValue("2h")
+  await expect(page.getByLabel("Secret")).toHaveValue("")
+})
+
+test("password and Argon2 options survive a reload", async ({ page }) => {
+  const stored = (key: string) => page.evaluate((name) => localStorage.getItem(`gulatools:tool:${name}`), key)
+
+  await page.goto("/password")
+  await expect.poll(() => stored("password:options")).not.toBeNull()
+  expect(JSON.parse((await stored("password:options")) ?? "")).toEqual({
+    length: 20,
+    sets: { lower: true, upper: true, digits: true, symbols: true },
+    excludeAmbiguous: false,
+  })
+
+  await page.goto("/argon2")
+  await expect.poll(() => stored("argon2:scrypt")).not.toBeNull()
+  expect(JSON.parse((await stored("argon2:argon2")) ?? "")).toEqual({ iterations: 3, memoryMiB: 64, parallelism: 1 })
+  expect(JSON.parse((await stored("argon2:scrypt")) ?? "")).toEqual({ costLog2: 15, blockSize: 8, parallelism: 1 })
+})
+
+test("sensitive input saved by an older version is removed on the next visit", async ({ page }) => {
+  await page.goto("/")
+  await page.evaluate(() => {
+    localStorage.setItem("gulatools:tool:curl:input", JSON.stringify("curl -u me:sangat-rahasia https://example.com"))
+    localStorage.setItem("gulatools:tool:json-formatter:input", JSON.stringify('{"gula":1}'))
+  })
+  await page.reload()
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
+  expect(await page.evaluate(() => localStorage.getItem("gulatools:tool:curl:input"))).toBeNull()
+
+  await page.goto("/json-formatter")
+  await expect(page.locator(".cm-content").first()).toHaveText('{"gula":1}')
+})
+
+test("settings can delete all tool data after confirmation and keep preferences", async ({ page }) => {
+  await page.goto("/json-formatter")
+  await page.getByRole("button", { name: "Tambah ke favorit" }).click()
+  const input = page.locator(".cm-content").first()
+  await input.fill('{"gula":1}')
+  const stored = () => page.evaluate(() => localStorage.getItem("gulatools:tool:json-formatter:input"))
+  await expect.poll(stored).toContain("gula")
+
+  await page.locator("main h1").click()
+  await page.keyboard.press("Shift+Slash")
+  await page.getByRole("button", { name: "Hapus data tool" }).click()
+  const confirm = page.getByRole("dialog", { name: "Hapus semua data tool?" })
+  await expect(confirm).toContainText("Favorit")
+  await expectAccessible(page)
+  await confirm.getByRole("button", { name: "Batal" }).click()
+  await expect(confirm).toBeHidden()
+  expect(await stored()).toContain("gula")
+
+  await page.getByRole("button", { name: "Hapus data tool" }).click()
+  await confirm.getByRole("button", { name: "Hapus", exact: true }).click()
+  await expect(page.getByText("Data tool dihapus")).toBeVisible()
+  await expect(page.locator(".cm-placeholder").first()).toBeVisible()
+  expect(await stored()).not.toContain("gula")
+
+  await page.reload()
+  await expect(page.locator(".cm-placeholder").first()).toBeVisible()
+  await expect(page.getByRole("button", { name: "Hapus dari favorit" })).toBeVisible()
+})
+
 test("sidebar expands on hover, not after a mouse click, and can be pinned", async ({ page }) => {
   await page.goto("/jwt")
   await expect(page.getByRole("heading", { level: 1, name: "JWT" })).toBeVisible()

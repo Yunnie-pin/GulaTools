@@ -13,7 +13,16 @@ export const password: Tool = {
   },
   category: "generator",
   keywords: ["password", "kata sandi", "generator", "random", "secure", "entropy"],
-  sensitive: true,
+  sensitive: {
+    options: [
+      "options.length",
+      "options.sets.lower",
+      "options.sets.upper",
+      "options.sets.digits",
+      "options.sets.symbols",
+      "options.excludeAmbiguous",
+    ],
+  },
   icon: Asterisk,
   Component: lazy(() => import("./Tool")),
 }

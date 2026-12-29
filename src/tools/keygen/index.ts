@@ -27,7 +27,7 @@ export const keygen: Tool = {
     "jwk to pem",
     "thumbprint",
   ],
-  sensitive: true,
+  sensitive: { options: ["mode", "type"] },
   icon: KeyRound,
   Component: lazy(() => import("./Tool")),
 }

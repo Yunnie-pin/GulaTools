@@ -13,7 +13,7 @@ export const jwt: Tool = {
   },
   category: "crypto",
   keywords: ["jwt", "token", "jose", "jws", "bearer", "decode", "verify", "signature", "sign", "encode"],
-  sensitive: true,
+  sensitive: { options: ["mode", "signSettings.alg", "signSettings.expiresIn", "signSettings.issuedAt"] },
   icon: KeyRound,
   Component: lazy(() => import("./Tool")),
 }

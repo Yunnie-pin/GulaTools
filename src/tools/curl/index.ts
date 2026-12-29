@@ -13,7 +13,7 @@ export const curl: Tool = {
   },
   category: "converter",
   keywords: ["curl", "fetch", "python", "requests", "go", "http", "request", "api", "convert"],
-  sensitive: true,
+  sensitive: { options: ["target"] },
   icon: SquareTerminal,
   Component: lazy(() => import("./Tool")),
 }

@@ -13,7 +13,7 @@ export const aes: Tool = {
   },
   category: "crypto",
   keywords: ["aes", "encrypt", "decrypt", "enkripsi", "dekripsi", "gcm", "pbkdf2", "cipher"],
-  sensitive: true,
+  sensitive: { options: ["mode"] },
   icon: LockKeyhole,
   Component: lazy(() => import("./Tool")),
 }

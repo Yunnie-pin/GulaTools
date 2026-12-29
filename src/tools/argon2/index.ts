@@ -13,7 +13,17 @@ export const argon2: Tool = {
   },
   category: "crypto",
   keywords: ["argon2", "argon2id", "scrypt", "kdf", "password", "hash", "verify"],
-  sensitive: true,
+  sensitive: {
+    options: [
+      "algorithm",
+      "argon2.iterations",
+      "argon2.memoryMiB",
+      "argon2.parallelism",
+      "scrypt.costLog2",
+      "scrypt.blockSize",
+      "scrypt.parallelism",
+    ],
+  },
   icon: KeySquare,
   Component: lazy(() => import("./Tool")),
 }

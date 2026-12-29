@@ -92,6 +92,17 @@ export const ui = defineMessages(
       offlineReady: "GulaTools siap dipakai offline",
       close: "Tutup",
     },
+    toolData: {
+      title: "Data tool",
+      hint: "Input dan opsi tool disimpan di browser ini supaya bisa dilanjutkan nanti. Untuk tool sensitif seperti cURL dan JWT, hanya opsinya yang disimpan.",
+      clear: "Hapus data tool",
+      confirmTitle: "Hapus semua data tool?",
+      confirmBody:
+        "Input dan opsi semua tool yang tersimpan di browser ini akan dihapus, dan isi tool yang sedang dibuka dikosongkan. Favorit, riwayat tool, tema, bahasa, dan pengaturan editor tetap ada. Tindakan ini tidak bisa dibatalkan.",
+      cancel: "Batal",
+      confirm: "Hapus",
+      cleared: "Data tool dihapus",
+    },
     home: {
       title: "Developer tools, langsung di browser.",
       lead: "Format, parse, encode, dan hash tanpa server. Data kamu tidak pernah meninggalkan perangkat ini.",
@@ -220,6 +231,17 @@ export const ui = defineMessages(
       offlineReady: "GulaTools is ready to work offline",
       close: "Close",
     },
+    toolData: {
+      title: "Tool data",
+      hint: "Tool inputs and options are saved in this browser so you can pick up where you left off. For sensitive tools such as cURL and JWT, only the options are saved.",
+      clear: "Delete tool data",
+      confirmTitle: "Delete all tool data?",
+      confirmBody:
+        "This deletes the inputs and options of every tool saved in this browser, and resets the tool you have open. Favorites, recent tools, theme, language, and editor settings are kept. This cannot be undone.",
+      cancel: "Cancel",
+      confirm: "Delete",
+      cleared: "Tool data deleted",
+    },
     home: {
       title: "Developer tools, right in your browser.",
       lead: "Format, parse, encode, and hash without a server. Your data never leaves this device.",
@@ -347,6 +369,17 @@ export const ui = defineMessages(
       updated: "GulaTools を最新版に更新しました",
       offlineReady: "GulaTools をオフラインで使えるようになりました",
       close: "閉じる",
+    },
+    toolData: {
+      title: "ツールのデータ",
+      hint: "ツールの入力内容とオプションは、続きから使えるようにこのブラウザに保存されます。cURL や JWT など機密情報を扱うツールでは、オプションだけが保存されます。",
+      clear: "ツールのデータを削除",
+      confirmTitle: "すべてのツールのデータを削除しますか？",
+      confirmBody:
+        "このブラウザに保存されているすべてのツールの入力内容とオプションを削除し、開いているツールをリセットします。お気に入り、最近使ったツール、テーマ、言語、エディターの設定は残ります。この操作は取り消せません。",
+      cancel: "キャンセル",
+      confirm: "削除",
+      cleared: "ツールのデータを削除しました",
     },
     home: {
       title: "開発者ツールを、ブラウザでそのまま。",

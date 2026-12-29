@@ -13,7 +13,7 @@ export const wifiQr: Tool = {
   },
   category: "generator",
   keywords: ["wifi", "wi-fi", "wlan", "qr", "qrcode", "ssid", "wpa", "hotspot", "network", "jaringan"],
-  sensitive: true,
+  sensitive: { options: ["security", "hidden"] },
   icon: Wifi,
   Component: lazy(() => import("./Tool")),
 }

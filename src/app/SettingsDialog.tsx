@@ -10,6 +10,7 @@ import { useLightDismiss } from "@/lib/dialog"
 import { type EditorSettings, FONT_SIZES, updateEditorSettings, useEditorSettings } from "@/lib/editor-settings"
 import { promptInstall, useCanInstall, useInstalled, useOnline } from "@/lib/pwa"
 import { SHORTCUTS, type ShortcutId, shortcutLabel } from "@/lib/shortcuts"
+import { ClearToolData } from "./ClearToolData"
 
 const OPEN_EVENT = "gulatools:open-settings"
 
@@ -31,7 +32,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export function SettingsDialog() {
   const titleId = useId()
   const dialogRef = useRef<HTMLDialogElement>(null)
-  const t = useMessages(ui).shell
+  const { shell: t, toolData } = useMessages(ui)
   const editor = useEditorSettings()
   const online = useOnline()
   const canInstall = useCanInstall()
@@ -96,6 +97,10 @@ export function SettingsDialog() {
               </div>
             ))}
           </dl>
+        </Section>
+
+        <Section title={toolData.title}>
+          <ClearToolData />
         </Section>
 
         <Section title={t.app}>

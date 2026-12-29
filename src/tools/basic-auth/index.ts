@@ -13,7 +13,7 @@ export const basicAuth: Tool = {
   },
   category: "generator",
   keywords: ["basic auth", "authorization", "header", "http", "base64", "credentials", "htaccess", "curl"],
-  sensitive: true,
+  sensitive: { options: [] },
   icon: UserLock,
   Component: lazy(() => import("./Tool")),
 }
