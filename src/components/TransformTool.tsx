@@ -28,6 +28,7 @@ type TransformToolProps = {
   accept?: string
   outputFileName?: string
   summary?: (input: string, output: string) => ReactNode
+  notice?: (output: string) => ReactNode
 }
 
 export function TransformTool({
@@ -39,6 +40,7 @@ export function TransformTool({
   accept,
   outputFileName = "output.txt",
   summary,
+  notice,
 }: TransformToolProps) {
   const t = useMessages(ui).transform
   const [input, setInput] = usePersistentState("input", "")
@@ -97,6 +99,8 @@ export function TransformTool({
           />
         </div>
       </GlassPanel>
+
+      {output && notice?.(output)}
 
       <div className="grid min-h-[480px] flex-1 gap-4 lg:grid-cols-2">
         <FileDrop label="Input" onFile={loadFile} className="flex min-h-0">

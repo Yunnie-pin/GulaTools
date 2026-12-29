@@ -12,6 +12,26 @@ test("JSON formatter formats, minifies and reports errors", async ({ page }) => 
   await expectAccessible(page)
 })
 
+test("JSON formatter keeps numbers as written and warns about duplicate keys in every locale", async ({ page }) => {
+  const repeated = Array.from({ length: 12 }, (_, i) => `"k${i}":1.0,"k${i}":12345678901234567890`).join(",")
+  for (const [path, warning, more] of [
+    ["/json-formatter", "Key ganda", "2 lainnya"],
+    ["/en/json-formatter", "Duplicate keys", "2 more"],
+    ["/ja/json-formatter", "重複", "他 2 件"],
+  ] as const) {
+    await page.goto(path)
+    const input = page.locator(".cm-content").first()
+    const notice = page.getByRole("status").filter({ hasText: warning })
+    await input.fill(`{${repeated}}`)
+    await expect(editorOutput(page)).toContainText('"k0": 1.0,  "k0": 12345678901234567890')
+    await expect(notice).toContainText('"k0", "k1"')
+    await expect(notice).toContainText(more)
+    await expectAccessible(page)
+    await input.fill('{"k0":1}')
+    await expect(notice).toHaveCount(0)
+  }
+})
+
 test("code formatter runs prettier for JS and TypeScript", async ({ page }) => {
   await openWithSample(page, "/code-formatter")
   await expect(editorOutput(page)).toContainText("const greet = (name) => {")
